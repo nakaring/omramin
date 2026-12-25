@@ -290,6 +290,12 @@ def garmin_login(config_path: str) -> T.Optional[GC.Garmin]:
 
         L.debug(f"Attempting Garmin login using cached tokens for {email}")
         gc.login(tokenstore=tokendata)
+        # Persist token rotation from a successful cached-token login as well.
+        # The original code only saved tokens after interactive authentication.
+        refreshed_tokendata = gc.client.dumps()
+        if refreshed_tokendata != tokendata:
+            if not save_service_tokens(config_path, "garmin", email, refreshed_tokendata):
+                raise RuntimeError("Garmin refreshed token persistence failed")
         L.debug(f"Garmin login successful using cached tokens for {email}")
 
     except (FileNotFoundError, binascii.Error, KeyError, GC.GarminConnectAuthenticationError):
